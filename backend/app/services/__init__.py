@@ -22,6 +22,9 @@ from app.services.violation import ViolationService
 from app.services.renewal import RenewalService
 from app.services.production import ProductionService
 from app.services.indicator import IndicatorService
+from app.services.signoff import SignoffService
+from app.services.plan_receipt import PlanReceiptService
+from app.services.recovery import RecoveryService
 
 SERVICES: dict[str, BaseModuleService] = {
     "zone": ZoneService(),
@@ -44,6 +47,14 @@ SERVICES: dict[str, BaseModuleService] = {
     "renewal": RenewalService(),
     "production": ProductionService(),
     "indicator": IndicatorService(),
+    "signoff": SignoffService(),
+    "recovery": RecoveryService(),
+}
+
+# 方案确认回执为内部留痕台账，只由方案服务写入，不开放独立登记入口；
+# 需要时直接使用 PlanReceiptService，其模块表由 store.persist 按需创建。
+INTERNAL_SERVICES: dict[str, BaseModuleService] = {
+    "plan_receipt": PlanReceiptService(),
 }
 
 

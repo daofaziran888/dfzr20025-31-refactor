@@ -645,6 +645,70 @@ class IndicatorInput(Intake):
     )
 
 
+class SignoffInput(Intake):
+    '开采方案经办按原登记号签收矿区材料。'
+    field_1: str = Field(
+        alias='方案编号',
+        min_length=1,
+    )
+    field_2: str = Field(
+        alias='矿区编号',
+        min_length=1,
+    )
+    field_3: str = Field(
+        alias='登记号',
+        min_length=1,
+    )
+    field_4: str = Field(
+        alias='经办人',
+        min_length=1,
+    )
+    field_5: str = Field(
+        alias='签收时间',
+        min_length=1,
+    )
+    field_6: str | None = Field(
+        alias='材料清单',
+        default=None,
+    )
+    field_7: str | None = Field(
+        alias='备注',
+        default=None,
+    )
+
+
+class RecoveryInput(Intake):
+    '旧部署矿区凭原始输入与登记号补回来源，证据不足挂起取证。'
+    field_1: str = Field(
+        alias='矿区编号',
+        min_length=1,
+    )
+    field_2: str = Field(
+        alias='登记号',
+        min_length=1,
+    )
+    field_3: str = Field(
+        alias='原始输入摘要',
+        min_length=1,
+    )
+    field_4: str = Field(
+        alias='经办人',
+        min_length=1,
+    )
+    field_5: str | None = Field(
+        alias='补证说明',
+        default=None,
+    )
+    field_6: str | None = Field(
+        alias='备注',
+        default=None,
+    )
+    field_7: str | None = Field(
+        alias='联系信息',
+        default=None,
+    )
+
+
 PAYLOADS = {
     'zone': ZoneInput,
     'reserve': ReserveInput,
@@ -666,4 +730,6 @@ PAYLOADS = {
     'renewal': RenewalInput,
     'production': ProductionInput,
     'indicator': IndicatorInput,
+    'signoff': SignoffInput,
+    'recovery': RecoveryInput,
 }

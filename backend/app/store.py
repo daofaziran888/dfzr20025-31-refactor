@@ -38,12 +38,29 @@ class Store:
             token = self.active.set((db, module, records))
             try:
                 yield
+                # upsert：旧部署库里尚不存在的收拢后模块也能在同一事务内落库
                 db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
+                    "INSERT INTO modules(name, records) VALUES(?,?) "
+                    "ON CONFLICT(name) DO UPDATE SET records=excluded.records",
+                    (module, json.dumps(records, ensure_ascii=False)),
                 )
             finally:
                 self.active.reset(token)
+
+    def persist(self, module, records):
+        """在当前写事务内附写另一个模块，复用同一连接避免 SQLite 写锁互斥。"""
+        active = self.active.get()
+        if active is None:
+            with self.edit(module):
+                active_records = self.active.get()[2]
+                active_records[:] = records
+            return
+        db, _current, _records = active
+        db.execute(
+            "INSERT INTO modules(name, records) VALUES(?,?) "
+            "ON CONFLICT(name) DO UPDATE SET records=excluded.records",
+            (module, json.dumps(records, ensure_ascii=False)),
+        )
 
     @staticmethod
     def read(db, module):

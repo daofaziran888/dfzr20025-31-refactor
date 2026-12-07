@@ -685,4 +685,7 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
             "备注": "已启动整改流程"
         },
     ],
+    # 收拢登记新增台账：材料签收与旧部署来源补回，初始为空。
+    "signoff": [],
+    "recovery": [],
 }

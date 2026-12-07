@@ -1,4 +1,4 @@
-"""矿区登记领域服务：业务校验、许可证格式验证。"""
+"""矿区登记领域服务：业务校验、许可证格式验证与撤回级联。"""
 from __future__ import annotations
 
 import re
@@ -18,8 +18,9 @@ class ZoneService(BaseModuleService):
     STATUS_ORDER = ["草稿", "待确认", "已确认", "已撤回"]
     ACTION_RULES = {"提交确认": "待确认", "提交矿区": "已确认", "撤回记录": "已撤回"}
     NEGATIVE_ACTIONS = ["撤回记录"]
+    NATURAL_KEY = "矿区编号"
 
-    def _create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
+    def validate_values(self, values: dict[str, Any]) -> list[str]:
         errors = []
         # 矿区编号格式: ZONE-XX-NNN
         zone_no = str(values.get("矿区编号", ""))
@@ -35,21 +36,17 @@ class ZoneService(BaseModuleService):
         lic = str(values.get("许可证号", ""))
         if lic and not re.match(r"^C\d{13}$", lic):
             errors.append("许可证号需为C开头加13位数字")
-        if errors:
-            return None, errors
-        missing = [
-            field for field in self.REQUIRED_FIELDS
-            if not str(values.get(field) or "").strip()
-        ]
-        if missing:
-            return None, missing
-        rows = store.rows(self.MODULE)
-        if any(row.get("矿区编号") == values.get("矿区编号") for row in rows):
-            return None, [f"矿区编号 {values.get('矿区编号')} 已存在"]
-        entry = {"id": max((int(row.get("id", 0)) for row in rows), default=0) + 1}
-        entry.update({field: values.get(field) for field in self.LIST_FIELDS})
-        entry["status"] = self.STATUS_ORDER[0]
-        entry["pending"] = True
-        entry["abnormal"] = False
-        rows.append(entry)
-        return entry, []
+        return errors
+
+    def duplicate_message(self, key_value: Any) -> str:
+        return f"矿区编号 {key_value} 已存在"
+
+    def run_action(self, entry_id: int, action: str):
+        # 撤回登记先在矿区事务内落定，事务提交后再级联失效签收，
+        # 避免两个写事务在同一 SQLite 连接上互斥。
+        with store.edit(self.MODULE):
+            entry, message = self._run_action(entry_id, action)
+        if entry is not None and action == "撤回记录":
+            from app.services.signoff import SignoffService
+            SignoffService().invalidate_for_zone(entry.get("矿区编号"))
+        return entry, message
